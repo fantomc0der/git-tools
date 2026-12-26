@@ -1,6 +1,9 @@
 # enhance-git (PowerShell profile helpers)
 
-Git helper behaviors for PowerShell terminals, currently tab completion of local and remote branch names for `git switch`, `git checkout`, `git branch`, `git rebase`, and `git merge`.
+Git helper behaviors for PowerShell terminals, currently tab completion of:
+
+- local and remote branch names for `git switch`, `git checkout`, `git branch`, `git rebase`, and `git merge`
+- `git worktree` subcommands, options, existing worktrees, and branches
 
 The helpers live in [`enhance-git.ps1`](enhance-git.ps1). [`install.ps1`](install.ps1) copies that file into your PowerShell profile inside a marked block so it can be re-applied whenever the source changes here.
 
@@ -97,7 +100,26 @@ git switch ma<Tab>        # -> git switch main
 git rebase origin/<Tab>   # -> git rebase origin/main
 ```
 
-Completion is offered only when the command line contains one of the branch-taking subcommands, so other git commands keep PowerShell's default file completion.
+Branch completion is offered only when the command line contains one of the branch-taking subcommands, so other git commands keep PowerShell's default file completion.
+
+### Worktrees
+
+```powershell
+git wor<Tab>                        # -> git worktree
+git worktree <Tab>                  # -> add, list, lock, move, prune, remove, repair, unlock
+git worktree remove <Tab>           # -> paths of the linked worktrees
+git worktree remove feat<Tab>       # -> the worktree whose folder or branch contains "feat"
+git worktree add ../hotfix ma<Tab>  # -> git worktree add ../hotfix main
+git worktree add --<Tab>            # -> options of the subcommand
+```
+
+Worktree arguments are matched by the start of the full path, or by any part of the folder name or the checked-out branch. Each subcommand offers only the worktrees it can act on: `remove`, `move`, and `lock` leave out the main worktree, `lock` also leaves out worktrees that are already locked, and `unlock` offers only locked ones. The tooltip shows the branch each worktree has checked out.
+
+Arguments that name something new (the path for `add`, the destination for `move`, the branch for `-b`) fall back to PowerShell's default file completion.
+
+Windows PowerShell 5.1 does not ask for completions on a bare `-` or `--`, so type at least one letter of the option there (`--f<Tab>`). PowerShell 7 completes both.
+
+Both kinds of completion follow global options that select another repository, so `git -C ../other worktree remove <Tab>` lists the worktrees of `../other`.
 
 ---
 
