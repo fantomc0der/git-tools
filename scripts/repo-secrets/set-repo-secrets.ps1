@@ -4,10 +4,14 @@
     Sets the shared GitHub Actions repository secrets across a list of repos.
 
 .DESCRIPTION
-    Writes ANTHROPIC_API_KEY and/or PR_AUTOMATION_PAT as Actions repository secrets on
-    every repo in -Repos, using the GitHub CLI (gh secret set).
+    Writes ANTHROPIC_API_KEY, CLAUDE_CODE_OAUTH_TOKEN and/or PR_AUTOMATION_PAT as Actions
+    repository secrets on every repo in -Repos, using the GitHub CLI (gh secret set).
 
-    Only the secrets you supply are written, so rotating one leaves the other alone. Run
+    ANTHROPIC_API_KEY and CLAUDE_CODE_OAUTH_TOKEN are two ways to authenticate Claude:
+    the API key bills usage separately through the Claude Console, while the OAuth token
+    (a long-lived token from 'claude setup-token') uses your Claude subscription.
+
+    Only the secrets you supply are written, so rotating one leaves the others alone. Run
     the script with no secret parameters to be prompted for each value with hidden input,
     which keeps the values out of your shell history.
 
@@ -17,6 +21,10 @@
 
 .PARAMETER AnthropicApiKey
     New value for the ANTHROPIC_API_KEY secret. Accepts a string or a SecureString.
+
+.PARAMETER ClaudeCodeOAuthToken
+    New value for the CLAUDE_CODE_OAUTH_TOKEN secret, a long-lived subscription token
+    generated with 'claude setup-token'. Accepts a string or a SecureString.
 
 .PARAMETER PrAutomationPat
     New value for the PR_AUTOMATION_PAT secret. Accepts a string or a SecureString.
@@ -30,17 +38,24 @@
 
 .PARAMETER SkipFormatCheck
     Skip the check that each value starts with the prefix expected for its secret
-    (sk-ant- for the API key, ghp_ or github_pat_ for the PAT).
+    (sk-ant-api for the API key, sk-ant-oat for the OAuth token, ghp_ or github_pat_ for
+    the PAT).
 
 .EXAMPLE
     .\set-repo-secrets.ps1
 
-    Prompts for each secret (leave one blank to skip it), then updates every default repo.
+    Prompts for each secret (leave any blank to skip it), then updates every default repo.
 
 .EXAMPLE
     .\set-repo-secrets.ps1 -AnthropicApiKey $newKey
 
     Rotates only ANTHROPIC_API_KEY across the default repos.
+
+.EXAMPLE
+    .\set-repo-secrets.ps1 -ClaudeCodeOAuthToken $newToken
+
+    Sets only CLAUDE_CODE_OAUTH_TOKEN, so the repos can use a Claude subscription instead
+    of a separately billed API key.
 
 .EXAMPLE
     .\set-repo-secrets.ps1 -PrAutomationPat $newPat -Repos ampline, someone/other-repo
@@ -53,6 +68,7 @@
 [CmdletBinding(SupportsShouldProcess, PositionalBinding = $false)]
 param(
     [object]$AnthropicApiKey,
+    [object]$ClaudeCodeOAuthToken,
     [object]$PrAutomationPat,
     [string[]]$Repos = @(
         'ampline'
@@ -70,8 +86,9 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $SecretSpecs = @(
-    @{ Name = 'ANTHROPIC_API_KEY'; Parameter = 'AnthropicApiKey'; Pattern = '^sk-ant-';             Expected = 'sk-ant-' }
-    @{ Name = 'PR_AUTOMATION_PAT'; Parameter = 'PrAutomationPat'; Pattern = '^(ghp_|github_pat_)'; Expected = 'ghp_ or github_pat_' }
+    @{ Name = 'ANTHROPIC_API_KEY';       Parameter = 'AnthropicApiKey';      Pattern = '^sk-ant-api';          Expected = 'sk-ant-api' }
+    @{ Name = 'CLAUDE_CODE_OAUTH_TOKEN'; Parameter = 'ClaudeCodeOAuthToken'; Pattern = '^sk-ant-oat';          Expected = 'sk-ant-oat' }
+    @{ Name = 'PR_AUTOMATION_PAT';       Parameter = 'PrAutomationPat';      Pattern = '^(ghp_|github_pat_)'; Expected = 'ghp_ or github_pat_' }
 )
 
 function Write-Step { param([string]$Message) Write-Host $Message -ForegroundColor Yellow }
