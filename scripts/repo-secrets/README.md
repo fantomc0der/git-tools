@@ -2,7 +2,7 @@
 
 [`set-repo-secrets.ps1`](set-repo-secrets.ps1) writes the shared GitHub Actions repository secrets to every repo that needs them, so rotating a key is one command instead of a trip through each repo's settings page.
 
-It manages three secrets:
+It manages these secrets:
 
 | Secret | Parameter | Expected prefix |
 |---|---|---|
